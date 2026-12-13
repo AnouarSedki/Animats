@@ -3,3 +3,5 @@ matplotlib
 scipy
 vispy
 PyQT6
+imageio-ffmpeg
+imageio

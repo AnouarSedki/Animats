@@ -45,5 +45,3 @@ def calculer_accelerations(X, V, paires, alpha_ev, alpha_al, alpha_co):
     co = cohesion(X,paires,alpha_co)
     return ev + al + co
 
-
-    ...

@@ -6,6 +6,7 @@ from animats.bords import force_bords
 from animats.integration import pas_euler
 from animats.bords import rebond
 from animats.initialisation import initialiser_simulation
+from extensions.dynamique import acceleration_dynamique,limiter_courbure
 
 PARAMS_DEFAUT = {
     "nb_animats": 300,     "taille_boite": 50.0,  "graine": 42,
@@ -14,14 +15,24 @@ PARAMS_DEFAUT = {
     "alpha_ev": 0.15,      "alpha_al": 0.05,      "alpha_co": 0.01,
     "v0": 1.0,             "v_min": 0.5,          "v_max": 2.0,     "a_max": 0.1,
     "marge_bords": 5.0,    "alpha_bords": 0.05,
+    "modele": "cinematique",   # ou dynamique
+    "masse": 1.0,
+    "gamma": 0.1,
+    "R_min": 5.0,
+    "omega_max": 0.5,
 }
-
-print(PARAMS_DEFAUT["alpha_ev"])    # 0.15
 
 
 def pas_simulation(X,V,p) :
     voisins = calculer_voisinage(X,V,p["r_perception"],np.cos(np.radians(p["theta_p_deg"])))
-    accelerations = calculer_accelerations(X,V,voisins,p["alpha_ev"],p["alpha_al"],p["alpha_co"]) + force_bords(X,p["taille_boite"],p["marge_bords"],p["alpha_bords"])
+    accelerations = (calculer_accelerations(X,V,voisins,p["alpha_ev"],p["alpha_al"],p["alpha_co"])
+                         + force_bords(X,p["taille_boite"],p["marge_bords"],p["alpha_bords"]))
+
+    if p["modele"] == "dynamique" :
+
+        accelerations = acceleration_dynamique(accelerations,V,p["masse"],p["gamma"])
+        accelerations = limiter_courbure(accelerations,V,p["R_min"],p["omega_max"])
+
     X_pas,V_pas = pas_euler(X,V,accelerations,p["dt"],p["a_max"],p["v_min"],p["v_max"])
     X_new, V_new = rebond(X_pas,V_pas,p["taille_boite"])
     return X_new, V_new

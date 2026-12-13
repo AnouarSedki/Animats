@@ -27,7 +27,9 @@ et les modules qu'il appelle) est mon propre code.
 
 import numpy as np
 from vispy import app, scene
+import sys
 
+from animats.config import charger_config
 from animats.initialisation import initialiser_simulation
 from animats.simulation import PARAMS_DEFAUT, pas_simulation
 from animats.voisinage import calculer_voisinage
@@ -183,4 +185,10 @@ def lancer(p=PARAMS_DEFAUT):
 
 
 if __name__ == "__main__":
-    lancer()
+
+    if len(sys.argv) > 1 :
+        params = charger_config(sys.argv[1])
+        lancer(params)
+
+    else :
+        lancer()
