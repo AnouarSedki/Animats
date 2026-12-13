@@ -29,9 +29,10 @@ import numpy as np
 from vispy import app, scene
 import sys
 
-from animats.config import charger_config
+from vispy.visuals.transforms import STTransform
+from animats.config import PARAMS_DEFAUT, charger_config
 from animats.initialisation import initialiser_simulation
-from animats.simulation import PARAMS_DEFAUT, pas_simulation
+from animats.simulation import  pas_simulation
 from animats.voisinage import calculer_voisinage
 
 # Couleurs au format RGBA, valeurs entre 0 et 1.
@@ -39,7 +40,7 @@ COULEUR_ANIMAT = (0.11, 0.62, 0.46, 1.0)   # vert-bleu
 COULEUR_TEMOIN = (0.85, 0.35, 0.19, 1.0)   # orange foncé
 COULEUR_VOISIN = (0.94, 0.62, 0.15, 1.0)   # jaune-orangé
 COULEUR_CUBE = (0.55, 0.55, 0.55, 1.0)     # gris
-
+COULEUR_OBSTACLE = (0.55, 0.45, 0.85, 0.35)   # violet semi-transparent
 
 # ----------------------------------------------------------------------
 # Fonctions de géométrie (pures, testables sans fenêtre)
@@ -114,6 +115,15 @@ class Visualisation:
         scene.visuals.Line(
             pos=aretes_cube(L), connect="segments", color=COULEUR_CUBE, parent=self.view.scene
         )
+
+        # Les obstacles : une sphère semi-transparente par obstacle, dessinée une seule fois.
+        for obstacle in p["obstacles"]:
+            sphere = scene.visuals.Sphere(
+                radius=obstacle["rayon"], method="latitude",
+                color=COULEUR_OBSTACLE, shading="smooth", parent=self.view.scene,
+            )
+            sphere.transform = STTransform(translate=obstacle["centre"])
+
 
         # Les segments d'orientation et les points : mis à jour à chaque pas.
         self.segments = scene.visuals.Line(

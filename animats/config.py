@@ -1,5 +1,21 @@
 import json
-from animats.simulation import PARAMS_DEFAUT
+
+PARAMS_DEFAUT = {
+    "nb_animats": 300,     "taille_boite": 50.0,  "graine": 42,
+    "dt": 1.0,
+    "r_perception": 10.0,  "theta_p_deg": 135.0,
+    "alpha_ev": 0.15,      "alpha_al": 0.05,      "alpha_co": 0.01,
+    "v0": 1.0,             "v_min": 0.5,          "v_max": 2.0,     "a_max": 0.1,
+    "marge_bords": 5.0,    "alpha_bords": 0.05,
+    "modele": "cinematique",   # ou dynamique
+    "masse": 1.0,
+    "gamma": 0.1,
+    "R_min": 5.0,
+    "omega_max": 0.5,
+    "obstacles": [],
+    "alpha_obs": 1.0,
+    "delta_obs": 5.0,
+}
 
 def sauvegarder_config(p,chemin) :
     with open(chemin, "w", encoding="utf-8") as f :

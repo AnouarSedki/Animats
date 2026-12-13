@@ -1,9 +1,8 @@
 from pathlib import Path
 import imageio
 from animats.visualisation import Visualisation
-from animats.config import sauvegarder_config,charger_config
+from animats.config import sauvegarder_config,charger_config,PARAMS_DEFAUT
 import sys
-from animats.simulation import PARAMS_DEFAUT
 # Logique inspiré par IA mais écrite par moi-même
 
 def exporter_video(p,chemin_video,nb_pas,fps=30) :

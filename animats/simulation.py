@@ -7,21 +7,8 @@ from animats.integration import pas_euler
 from animats.bords import rebond
 from animats.initialisation import initialiser_simulation
 from extensions.dynamique import acceleration_dynamique,limiter_courbure
-
-PARAMS_DEFAUT = {
-    "nb_animats": 300,     "taille_boite": 50.0,  "graine": 42,
-    "dt": 1.0,
-    "r_perception": 10.0,  "theta_p_deg": 135.0,
-    "alpha_ev": 0.15,      "alpha_al": 0.05,      "alpha_co": 0.01,
-    "v0": 1.0,             "v_min": 0.5,          "v_max": 2.0,     "a_max": 0.1,
-    "marge_bords": 5.0,    "alpha_bords": 0.05,
-    "modele": "cinematique",   # ou dynamique
-    "masse": 1.0,
-    "gamma": 0.1,
-    "R_min": 5.0,
-    "omega_max": 0.5,
-}
-
+from animats.config import PARAMS_DEFAUT, charger_config
+from extensions.obstacles import force_obstacle, sortir_obstacle
 
 def pas_simulation(X,V,p) :
     voisins = calculer_voisinage(X,V,p["r_perception"],np.cos(np.radians(p["theta_p_deg"])))
@@ -33,8 +20,17 @@ def pas_simulation(X,V,p) :
         accelerations = acceleration_dynamique(accelerations,V,p["masse"],p["gamma"])
         accelerations = limiter_courbure(accelerations,V,p["R_min"],p["omega_max"])
 
+    for obstacle in p["obstacles"] :
+        centre = np.array(obstacle["centre"])
+        accelerations = accelerations + force_obstacle(X,centre,obstacle["rayon"],p["alpha_obs"],p["delta_obs"])
+
+
     X_pas,V_pas = pas_euler(X,V,accelerations,p["dt"],p["a_max"],p["v_min"],p["v_max"])
     X_new, V_new = rebond(X_pas,V_pas,p["taille_boite"])
+
+    for obstacle in p["obstacles"]: # Proposé par Claude
+        X_new, V_new = sortir_obstacle(X_new, V_new, np.array(obstacle["centre"]), obstacle["rayon"])
+
     return X_new, V_new
 
 
@@ -43,16 +39,14 @@ def pas_simulation(X,V,p) :
 # Test généré par IA
 
 if __name__ == "__main__":
+    p = charger_config("configs/obstacle.json")
+    X, V = initialiser_simulation(p["graine"], p["nb_animats"], p["taille_boite"], p["v0"])
 
-    X, V = initialiser_simulation(PARAMS_DEFAUT["graine"], PARAMS_DEFAUT["nb_animats"],
-                                  PARAMS_DEFAUT["taille_boite"], PARAMS_DEFAUT["v0"])
+    centre = np.array([25.0, 25.0, 25.0])
+    nb_dedans_max = 0
+    for k in range(1000):
+        X, V = pas_simulation(X, V, p)
+        dedans = np.linalg.norm(X - centre, axis=1) < 8.0
+        nb_dedans_max = max(nb_dedans_max, dedans.sum())
 
-    for k in range(500):
-        X, V = pas_simulation(X, V, PARAMS_DEFAUT)
-
-    normes = np.linalg.norm(V, axis=1)
-    print(X.min() >= 0, X.max() <= 50)  # True True : personne n'est sorti
-    print(normes.min() >= 0.5 - 1e-9, normes.max() <= 2 + 1e-9)  # True True : vitesses bornées
-    print(np.isfinite(X).all())  # True : aucun nan
-    cos_theta_p = np.cos(np.radians(PARAMS_DEFAUT["theta_p_deg"]))
-    print(len(calculer_voisinage(X, V, PARAMS_DEFAUT["r_perception"], cos_theta_p)))  # doit être > 0
+    print("Nombre maximal d'animats dans l'obstacle :", nb_dedans_max)
