@@ -9,9 +9,45 @@
     "alpha_al": 0.15,
     "alpha_co": 0.03,
     "v0": 1.0,
-    "v_min": 1.0,
+    "v_min": 0.3,
     "v_max": 2.0,
-    "a_max": 0.2,
+    "a_max": 0.5,
     "marge_bords": 5.0,
-    "alpha_bords": 0.05
+    "alpha_bords": 0.05,
+    "modele": "cinematique",
+    "masse": 1.0,
+    "gamma": 0.1,
+    "R_min": 5.0,
+    "omega_max": 0.5,
+    "obstacles": [
+        {
+            "centre": [
+                15.0,
+                25.0,
+                25.0
+            ],
+            "rayon": 6.0
+        },
+        {
+            "centre": [
+                35.0,
+                30.0,
+                20.0
+            ],
+            "rayon": 5.0
+        }
+    ],
+    "alpha_obs": 1.0,
+    "delta_obs": 5.0,
+    "nb_predateurs": 2,
+    "v_pred": 1.0,
+    "v_pred_min": 0.5,
+    "v_pred_max": 1.6,
+    "a_pred_max": 0.3,
+    "r_pred": 20.0,
+    "theta_pred_deg": 60.0,
+    "alpha_chasse": 0.3,
+    "alpha_fuite": 1.0,
+    "r_danger": 10.0,
+    "r_capture": 1.0
 }

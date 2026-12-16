@@ -8,8 +8,8 @@ def evitement(X,paires,alpha_ev) :
 
     a_ev = np.zeros_like(X,dtype=float)
     d = vecteur_relatif(X,paires)
-    norm_d = (np.linalg.norm(d,axis=1))**2
-    contribution = d / (norm_d[:,np.newaxis])
+    norm_d = np.linalg.norm(d,axis=1)
+    contribution = d / (norm_d[:,np.newaxis]**2)
     np.add.at(a_ev,paires[:,0],contribution)
     return -alpha_ev * a_ev
 
@@ -35,9 +35,9 @@ def alignement(V,paires_totaux,alpha_al) :
 
 def cohesion(X,paires_totaux,alpha_co) :
     x_moy, nb_voisin = moyenne_voisins(X,paires_totaux)
-    acceleration_vit = alpha_co * (x_moy - X)
-    acceleration_vit[nb_voisin == 0] = 0
-    return acceleration_vit
+    acceleration_co = alpha_co * (x_moy - X)
+    acceleration_co[nb_voisin == 0] = 0
+    return acceleration_co
 
 def calculer_accelerations(X, V, paires, alpha_ev, alpha_al, alpha_co):
     ev = evitement(X,paires,alpha_ev)

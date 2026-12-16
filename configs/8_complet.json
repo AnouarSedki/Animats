@@ -1,0 +1,28 @@
+{
+    "nb_animats": 150,
+    "r_perception": 15.0,
+    "alpha_ev": 0.05,
+    "alpha_al": 0.15,
+    "alpha_co": 0.03,
+    "v_min": 0.3,
+    "a_max": 0.5,
+    "nb_predateurs": 2,
+    "obstacles": [
+        {
+            "centre": [
+                15.0,
+                25.0,
+                25.0
+            ],
+            "rayon": 6.0
+        },
+        {
+            "centre": [
+                35.0,
+                30.0,
+                20.0
+            ],
+            "rayon": 5.0
+        }
+    ]
+}

@@ -15,6 +15,18 @@ PARAMS_DEFAUT = {
     "obstacles": [],
     "alpha_obs": 1.0,
     "delta_obs": 5.0,
+    # --- Prédateurs (extension §3.1) ---
+    "nb_predateurs": 0,          # 0 par défaut : le tronc commun est inchangé
+    "v_pred": 1.0,               # norme de la vitesse initiale des prédateurs
+    "v_pred_min": 0.5,
+    "v_pred_max": 1.6,           # plus rapides que les proies en croisière, moins qu'une proie qui fuit (v_max = 2)
+    "a_pred_max": 0.3,
+    "r_pred": 20.0,              # rayon du cône de perception du prédateur
+    "theta_pred_deg": 60.0,      # demi-angle : un prédateur regarde devant lui
+    "alpha_chasse": 0.3,
+    "alpha_fuite": 1.0,          # ≫ alpha_ev : la fuite est prioritaire (sujet §3.1)
+    "r_danger": 10.0,
+    "r_capture": 1.0,
 }
 
 def sauvegarder_config(p,chemin) :
@@ -45,7 +57,3 @@ if __name__ == "__main__":
     p = charger_config("configs/test_partiel.json")
     print(p["alpha_al"], p["alpha_ev"])  # 0.15  0.15  (alpha_al modifié, alpha_ev par défaut)
 
-    # 3. Faute de frappe : doit lever une ValueError qui cite "alpha_eve"
-    with open("configs/test_faute.json", "w", encoding="utf-8") as f:
-        f.write('{"alpha_eve": 1.0}')
-    charger_config("configs/test_faute.json")  # → ValueError

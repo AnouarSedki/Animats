@@ -1,23 +1,25 @@
-
 """
 Affichage 3D interactif de la simulation, avec vispy (sujet §2).
 
 Ce que l'on voit :
     - le cube [0, L]^3 en gris ;
-    - chaque animat comme un point ;
-    - son orientation comme un petit segment dans la direction de sa vitesse.
+    - chaque proie comme un point vert-bleu, avec un petit segment dans la
+      direction de sa vitesse (orientation) ;
+    - chaque prédateur comme un point rouge plus gros, avec son segment ;
+    - les obstacles comme des sphères violettes semi-transparentes.
 
 Commandes clavier (la fenêtre doit avoir le focus) :
     Espace : pause / reprise
     R      : réinitialiser la simulation
-    T      : mode « animat témoin » : l'animat 0 en orange foncé et ses voisins
+    T      : mode « animat témoin » : la proie 0 en orange foncé et ses voisins
              perçus en jaune (débogage du voisinage, suggéré par le sujet §2)
     Échap  : fermer la fenêtre
 Souris : clic gauche + glisser pour tourner, molette pour zoomer,
          Maj + glisser pour déplacer le point de vue.
 
 Lancement, depuis la racine du projet :
-    python -m animats.visualisation
+    python -m animats.visualisation                       (paramètres par défaut)
+    python -m animats.visualisation configs/banc.json     (paramètres d'un fichier)
 
 [Déclaration d'usage IA] Ce fichier a été écrit par Claude (assistant IA) à ma
 demande : il concerne l'affichage (outil), pas le cœur du calcul. Je l'ai relu
@@ -25,22 +27,26 @@ et je sais expliquer chaque partie. Le calcul de la simulation (pas_simulation
 et les modules qu'il appelle) est mon propre code.
 """
 
-import numpy as np
-from vispy import app, scene
 import sys
 
+import numpy as np
+from vispy import app, scene
 from vispy.visuals.transforms import STTransform
+
 from animats.config import PARAMS_DEFAUT, charger_config
 from animats.initialisation import initialiser_simulation
-from animats.simulation import  pas_simulation
+from animats.simulation import pas_simulation
 from animats.voisinage import calculer_voisinage
+from extensions.predateurs import initialiser_predateur
 
 # Couleurs au format RGBA, valeurs entre 0 et 1.
-COULEUR_ANIMAT = (0.11, 0.62, 0.46, 1.0)   # vert-bleu
-COULEUR_TEMOIN = (0.85, 0.35, 0.19, 1.0)   # orange foncé
-COULEUR_VOISIN = (0.94, 0.62, 0.15, 1.0)   # jaune-orangé
-COULEUR_CUBE = (0.55, 0.55, 0.55, 1.0)     # gris
+COULEUR_ANIMAT = (0.11, 0.62, 0.46, 1.0)      # vert-bleu
+COULEUR_TEMOIN = (0.85, 0.35, 0.19, 1.0)      # orange foncé
+COULEUR_VOISIN = (0.94, 0.62, 0.15, 1.0)      # jaune-orangé
+COULEUR_PREDATEUR = (0.80, 0.10, 0.12, 1.0)   # rouge
+COULEUR_CUBE = (0.55, 0.55, 0.55, 1.0)        # gris
 COULEUR_OBSTACLE = (0.55, 0.45, 0.85, 0.35)   # violet semi-transparent
+
 
 # ----------------------------------------------------------------------
 # Fonctions de géométrie (pures, testables sans fenêtre)
@@ -66,7 +72,7 @@ def aretes_cube(taille_boite):
 
 
 def segments_orientation(X, V, longueur):
-    """Renvoie un segment par animat, de x à x + longueur · v / ‖v‖ : tableau (2n, 3).
+    """Renvoie un segment par individu, de x à x + longueur · v / ‖v‖ : tableau (2n, 3).
 
     Les segments ont tous la même longueur : ils montrent la DIRECTION de la
     vitesse, pas sa norme. Pas de division par zéro : ‖v‖ ≥ v_min > 0.
@@ -79,7 +85,12 @@ def segments_orientation(X, V, longueur):
 
 
 def ordre_du_groupe(V):
-    """Norme de la moyenne des directions : 1 si tous vont dans le même sens, ≈ 0 si désordre."""
+    """Norme de la moyenne des directions : 1 si tous vont dans le même sens, ≈ 0 si désordre.
+
+    Renvoie 0 s'il n'y a plus aucune proie (toutes capturées).
+    """
+    if len(V) == 0:
+        return 0.0
     directions = V / np.linalg.norm(V, axis=1)[:, np.newaxis]
     return np.linalg.norm(directions.mean(axis=0))
 
@@ -90,7 +101,8 @@ def ordre_du_groupe(V):
 class Visualisation:
     """Fenêtre vispy qui fait avancer la simulation et la redessine en continu.
 
-    La classe garde l'état entre deux images : X, V, le numéro du pas, la pause.
+    La classe garde l'état entre deux images : proies (X, V), prédateurs (P, W),
+    le numéro du pas, le nombre total de captures et la pause.
     """
 
     def __init__(self, p):
@@ -99,9 +111,9 @@ class Visualisation:
         self.en_pause = False
         self.mode_temoin = False
 
-        # La fenêtre et la zone 3D.
+        # La fenêtre (dimensions multiples de 16 pour l'export vidéo) et la zone 3D.
         self.canvas = scene.SceneCanvas(
-            keys="interactive", show=True, bgcolor="white", size=(1000, 750)
+            keys="interactive", show=True, bgcolor="white", size=(1024, 768)
         )
         self.view = self.canvas.central_widget.add_view()
 
@@ -117,6 +129,7 @@ class Visualisation:
         )
 
         # Les obstacles : une sphère semi-transparente par obstacle, dessinée une seule fois.
+        # vispy crée la sphère en (0, 0, 0) ; STTransform la déplace au centre de l'obstacle.
         for obstacle in p["obstacles"]:
             sphere = scene.visuals.Sphere(
                 radius=obstacle["rayon"], method="latitude",
@@ -124,12 +137,15 @@ class Visualisation:
             )
             sphere.transform = STTransform(translate=obstacle["centre"])
 
-
-        # Les segments d'orientation et les points : mis à jour à chaque pas.
+        # Proies et prédateurs : segments d'orientation et points, mis à jour à chaque pas.
         self.segments = scene.visuals.Line(
             connect="segments", color=COULEUR_ANIMAT, parent=self.view.scene
         )
         self.points = scene.visuals.Markers(parent=self.view.scene)
+        self.segments_pred = scene.visuals.Line(
+            connect="segments", color=COULEUR_PREDATEUR, width=2, parent=self.view.scene
+        )
+        self.points_pred = scene.visuals.Markers(parent=self.view.scene)
 
         self.reinitialiser()
 
@@ -142,23 +158,29 @@ class Visualisation:
         self.X, self.V = initialiser_simulation(
             p["graine"], p["nb_animats"], p["taille_boite"], p["v0"]
         )
+        self.P, self.W = initialiser_predateur(p)
         self.pas = 0
+        self.captures = 0
         self.redessiner()
 
     def avancer(self, event=None):
         """Appelé par la minuterie : un pas de simulation, puis on redessine."""
         if self.en_pause:
             return
-        self.X, self.V = pas_simulation(self.X, self.V, self.p)
+        self.X, self.V, self.P, self.W, nb = pas_simulation(self.X, self.V, self.P, self.W, self.p)
+        self.captures += nb
         self.pas += 1
         self.redessiner()
 
     def redessiner(self):
         n = len(self.X)
-        couleurs = np.tile(COULEUR_ANIMAT, (n, 1))   # (n, 4) : une couleur par animat
-        tailles = np.full(n, 7.0)                     # (n,)   : une taille par animat, en pixels
+        L = self.p["taille_boite"]
 
-        if self.mode_temoin:
+        # --- Proies ---
+        couleurs = np.tile(COULEUR_ANIMAT, (n, 1))   # (n, 4) : une couleur par proie
+        tailles = np.full(n, 7.0)                     # (n,)   : une taille par proie, en pixels
+
+        if self.mode_temoin and n > 0:
             cos_theta_p = np.cos(np.radians(self.p["theta_p_deg"]))
             paires = calculer_voisinage(self.X, self.V, self.p["r_perception"], cos_theta_p)
             voisins_du_temoin = paires[paires[:, 0] == 0, 1]   # les j tels que [0, j] est une paire
@@ -167,13 +189,35 @@ class Visualisation:
             tailles[voisins_du_temoin] = 11.0
             tailles[0] = 14.0
 
-        self.points.set_data(self.X, face_color=couleurs, edge_width=0, size=tailles)
-        longueur = 0.06 * self.p["taille_boite"]
-        self.segments.set_data(pos=segments_orientation(self.X, self.V, longueur))
+        if n > 0:
+            self.points.visible = True
+            self.segments.visible = True
+            self.points.set_data(self.X, face_color=couleurs, edge_width=0, size=tailles)
+            self.segments.set_data(pos=segments_orientation(self.X, self.V, 0.06 * L))
+        else:
+            # Toutes les proies ont été capturées : on n'affiche plus rien pour elles.
+            self.points.visible = False
+            self.segments.visible = False
 
+        # --- Prédateurs ---
+        if len(self.P) > 0:
+            self.points_pred.visible = True
+            self.segments_pred.visible = True
+            self.points_pred.set_data(self.P, face_color=COULEUR_PREDATEUR, edge_width=0, size=16)
+            self.segments_pred.set_data(pos=segments_orientation(self.P, self.W, 0.10 * L))
+        else:
+            self.points_pred.visible = False
+            self.segments_pred.visible = False
+
+        # --- Titre ---
         etat = " — PAUSE" if self.en_pause else ""
+        texte_pred = (
+            f" — proies {n}/{self.p['nb_animats']} — captures {self.captures}"
+            if len(self.P) > 0 else ""
+        )
         self.canvas.title = (
-            f"Animats 3D — pas {self.pas} — ordre du groupe {ordre_du_groupe(self.V):.2f}{etat}"
+            f"Animats 3D — pas {self.pas} — ordre du groupe {ordre_du_groupe(self.V):.2f}"
+            f"{texte_pred}{etat}"
         )
 
     def touche(self, event):
@@ -195,10 +239,7 @@ def lancer(p=PARAMS_DEFAUT):
 
 
 if __name__ == "__main__":
-
-    if len(sys.argv) > 1 :
-        params = charger_config(sys.argv[1])
-        lancer(params)
-
-    else :
+    if len(sys.argv) > 1:
+        lancer(charger_config(sys.argv[1]))
+    else:
         lancer()

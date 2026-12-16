@@ -1,7 +1,6 @@
 numpy
-matplotlib
 scipy
 vispy
-PyQT6
+PyQt6
 imageio-ffmpeg
 imageio

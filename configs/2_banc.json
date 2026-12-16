@@ -1,0 +1,9 @@
+{
+    "nb_animats": 150,
+    "r_perception": 15.0,
+    "alpha_ev": 0.05,
+    "alpha_al": 0.15,
+    "alpha_co": 0.03,
+    "v_min": 1.0,
+    "a_max": 0.2
+}
