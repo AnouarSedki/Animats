@@ -105,7 +105,9 @@ class Visualisation:
     le numéro du pas, le nombre total de captures et la pause.
     """
 
-    def __init__(self, p):
+    def __init__(self, p, montrer=True):
+        # montrer=False : la scène n'ouvre pas sa propre fenêtre ; elle est intégrée
+        # dans une autre (l'application PyQt6, animats/application.py).
         self.p = p
         L = p["taille_boite"]
         self.en_pause = False
@@ -113,7 +115,7 @@ class Visualisation:
 
         # La fenêtre (dimensions multiples de 16 pour l'export vidéo) et la zone 3D.
         self.canvas = scene.SceneCanvas(
-            keys="interactive", show=True, bgcolor="white", size=(1024, 768)
+            keys="interactive", show=montrer, bgcolor="white", size=(1024, 768)
         )
         self.view = self.canvas.central_widget.add_view()
 
@@ -210,12 +212,16 @@ class Visualisation:
             self.segments_pred.visible = False
 
         # --- Titre ---
+        self.canvas.title = self.texte_etat()
+
+    def texte_etat(self):
+        """Résumé de l'état courant : pas, ordre du groupe, proies restantes et captures."""
         etat = " — PAUSE" if self.en_pause else ""
         texte_pred = (
-            f" — proies {n}/{self.p['nb_animats']} — captures {self.captures}"
+            f" — proies {len(self.X)}/{self.p['nb_animats']} — captures {self.captures}"
             if len(self.P) > 0 else ""
         )
-        self.canvas.title = (
+        return (
             f"Animats 3D — pas {self.pas} — ordre du groupe {ordre_du_groupe(self.V):.2f}"
             f"{texte_pred}{etat}"
         )

@@ -8,7 +8,7 @@ def force_obstacle(X,centre,rayon,alpha_obs,delta_obs):
     masque  = ((0 < ds) & (ds < delta_obs))
     intensite = alpha_obs * (1 / ds[masque] - 1 / delta_obs)  # (k,)
     direction = d[masque] / dist[masque][:,np.newaxis]  # (k, 3)
-    A[masque] = intensite[:, np.newaxis] * direction
+    A[masque] = intensite[:, np.newaxis] * direction # on définit la force de repoussement de l'obstacle
     return A
 
 

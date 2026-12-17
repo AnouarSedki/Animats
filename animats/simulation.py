@@ -13,17 +13,21 @@ from extensions.predateurs import force_fuite
 from extensions.predateurs import pas_predateur,capturer,initialiser_predateur
 
 
-def pas_simulation(X,V,P,W,p) :
+def pas_simulation(X,V,P,W,p) : # Fonction qui calcule un pas de simulation
 
+    # On  calcule le voisinage de chaque animats
     voisins = calculer_voisinage(X,V,p["r_perception"],np.cos(np.radians(p["theta_p_deg"])))
 
+    # On calcule son accélération (évitement + alignement + cohésion + bords + fuite)
     accelerations = (calculer_accelerations(X,V,voisins,p["alpha_ev"],p["alpha_al"],p["alpha_co"])
                          + force_bords(X,p["taille_boite"],p["marge_bords"],p["alpha_bords"]) + force_fuite(X,P,p["alpha_fuite"],p["r_danger"]))
 
+    # On ajoute l'accélération pour chaque obstacle
     for obstacle in p["obstacles"]:
         centre = np.array(obstacle["centre"])
         accelerations = accelerations + force_obstacle(X, centre, obstacle["rayon"], p["alpha_obs"], p["delta_obs"])
 
+    # Pour le modèle dynamique on ajoute l'aérodynamisme et contrainte de courbure
     if p["modele"] == "dynamique" :
 
         accelerations = acceleration_dynamique(accelerations,V,p["masse"],p["gamma"])
@@ -32,9 +36,12 @@ def pas_simulation(X,V,P,W,p) :
     X_pas,V_pas = pas_euler(X,V,accelerations,p["dt"],p["a_max"],p["v_min"],p["v_max"])
     X_new, V_new = rebond(X_pas,V_pas,p["taille_boite"])
 
+
     for obstacle in p["obstacles"]: # Proposé par Claude
         X_new, V_new = sortir_obstacle(X_new, V_new, np.array(obstacle["centre"]), obstacle["rayon"])
 
+    # on calcule le pas de simulation pour les prédateurs et on définit les cibles ainsi que celles capturées
+    # cela est fait en dernier car cette étape change le nombre de proies
     P_new, W_new , cibles = pas_predateur(P,W,X,p)
     X_new, V_new , nb_proie = capturer(X_new,V_new,P_new,cibles,p["r_capture"])
 

@@ -1,39 +1,56 @@
 import json
 
 PARAMS_DEFAUT = {
-    "nb_animats": 300,     "taille_boite": 50.0,  "graine": 42,
-    "dt": 1.0,
-    "r_perception": 10.0,  "theta_p_deg": 135.0,
-    "alpha_ev": 0.15,      "alpha_al": 0.05,      "alpha_co": 0.01,
-    "v0": 1.0,             "v_min": 0.5,          "v_max": 2.0,     "a_max": 0.1,
-    "marge_bords": 5.0,    "alpha_bords": 0.05,
-    "modele": "cinematique",   # ou dynamique
-    "masse": 1.0,
-    "gamma": 0.1,
-    "R_min": 5.0,
-    "omega_max": 0.5,
-    "obstacles": [],
-    "alpha_obs": 1.0,
-    "delta_obs": 5.0,
-    # --- Prédateurs (extension §3.1) ---
-    "nb_predateurs": 0,          # 0 par défaut : le tronc commun est inchangé
-    "v_pred": 1.0,               # norme de la vitesse initiale des prédateurs
-    "v_pred_min": 0.5,
-    "v_pred_max": 1.6,           # plus rapides que les proies en croisière, moins qu'une proie qui fuit (v_max = 2)
-    "a_pred_max": 0.3,
+
+    "nb_animats": 300,          # nombre d'animats
+    "taille_boite": 50.0,       # taille du cube
+    "graine": 42,               # seed de départ pour l'aléatoire
+    "dt": 1.0,                  # pas de temps
+
+    "r_perception": 10.0,       # rayon du cône de perception
+    "theta_p_deg": 135.0,       # demi-angle θ_p en degrés
+
+    "alpha_ev": 0.15,           # coefficient d'évitement
+    "alpha_al": 0.05,           # coefficient d'alignement
+    "alpha_co": 0.01,           # coefficient de cohésion
+    "v0": 1.0,                  # vitesse de départ
+    "v_min": 0.5,               # vitesse minimum
+    "v_max": 2.0,               # vitesse maximum
+    "a_max": 0.1,               # accélération maximum
+
+    "marge_bords": 5.0,         # épaisseur de la zone près des murs où la force de rappel agit
+    "alpha_bords": 0.05,        # coefficient de repoussement au bords
+
+    "modele": "cinematique",    # ou dynamique
+    "masse": 1.0,               # masse de l'animats
+    "gamma": 0.1,               # coefficient de frottement
+    "R_min": 5.0,               # rayon de courbure minimal
+    "omega_max": 0.5,           # vitesse angulaire maximale
+
+
+    "obstacles": [],            # liste d'obstacles
+    "alpha_obs": 1.0,           # coefficient de repoussement de l'obstacle
+    "delta_obs": 5.0,           # épaisseur de la zone de garde autour de l'obstacle
+
+
+    "nb_predateurs": 0,          # nombre de prédateurs
+    "v_pred": 1.0,               # vitesse initiale des prédateurs
+    "v_pred_min": 0.5,           # vitesse minimale des prédateurs
+    "v_pred_max": 1.6,           # vitesse maximum des prédateurs plus rapides que les proies en croisière, moins qu'une proie qui fuit (v_max = 2)
+    "a_pred_max": 0.3,           # accélération maximum
     "r_pred": 20.0,              # rayon du cône de perception du prédateur
-    "theta_pred_deg": 60.0,      # demi-angle : un prédateur regarde devant lui
-    "alpha_chasse": 0.3,
-    "alpha_fuite": 1.0,          # ≫ alpha_ev : la fuite est prioritaire (sujet §3.1)
-    "r_danger": 10.0,
-    "r_capture": 1.0,
+    "theta_pred_deg": 60.0,      # demi-angle θ_p en degrés des prédateurs
+    "alpha_chasse": 0.3,         # coefficient de chasse
+    "alpha_fuite": 1.0,          # coefficient de fuite  > au coefficient d'évitement
+    "r_danger": 10.0,            # rayon de détection du danger
+    "r_capture": 1.0,            # distance de capture d'un animat
 }
 
-def sauvegarder_config(p,chemin) :
+def sauvegarder_config(p,chemin) :       # permet de sauvegarder la configuration utilisée
     with open(chemin, "w", encoding="utf-8") as f :
         json.dump(p, f, indent=4, ensure_ascii=False)
 
-def charger_config(chemin) :
+def charger_config(chemin) : # permet de chargerune configuration donnée
     with open(chemin, "r", encoding="utf-8") as f:
         p = json.load(f)
     inconnues =  set(p) - set(PARAMS_DEFAUT)

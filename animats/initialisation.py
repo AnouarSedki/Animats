@@ -12,7 +12,7 @@ def directions_initiales(rng,n) :
     norm =  np.linalg.norm(X,axis=1)
     return X / norm[:,np.newaxis] # ajout d'une dimension pour effectuer la division par la norme
 
-# Vecteurs vitesses initiaux mis à l'échelle autour de v0
+# Vecteurs vitesses initiaux mis à v0
 
 def vitesses_initiales(rng,n,v0) :
     return directions_initiales(rng,n) * v0
@@ -36,7 +36,7 @@ if __name__ == "__main__" :
     print(positions_initiales(rng, n, taille_boite).shape) # (1000,3)
     print(directions_initiales(rng, n).shape) # (1000,3)
 
-    # On teste si les vitesses sont bien mises à l'échelle autour de v0
+    # On teste si les vitesses sont bien mises à v0
 
     V = vitesses_initiales(rng,n,v0)
     print(np.allclose(np.linalg.norm(V,axis=1),5)) # True
